@@ -47,7 +47,14 @@ Files under `Limelight/Plus/` are added to the iOS target only by `tools/add_plu
 
 ## Build and release
 
-- `codemagic.yaml` (workflow `ios-unsigned`, Mac mini M2): unsigned IPA artifact `Moonlight-plus.ipa`. It is started only through the Codemagic API, never on push (see DECISIONS D8).
+- `tools/preflight.sh` (one command, `bash tools/preflight.sh`) compiles and links the whole iOS app on the PC in about 10 s. It runs in WSL with xtool's iOS SDK and uses the same settings as the Xcode archive. Errors, warnings in Moonlight+ code, link errors and broken project/resource files fail it. See DECISIONS D9.
+  - `tools/preflight.py` is the checker; `tools/xcodeproj.py` reads targets, files and build settings from `project.pbxproj`.
+  - Dependencies (`moonlight-apple-deps.zip`, `OpenSSL.xcframework.zip`) are pinned by SHA-256 and cached in `~/.cache/moonlight-plus-preflight`.
+- `tools/codemagic.sh` starts and follows Codemagic builds through the API:
+  - `build [--dry-run] [BRANCH]` runs the pre-flight first and refuses to start a build if it fails. It also refuses if the checkout has uncommitted changes or is not what `origin` has, so the pre-flight always checks exactly what Codemagic builds. Then it validates `codemagic.yaml`, makes sure no build is already queued, triggers and watches.
+  - `watch ID` shows step times and, on failure, the error lines of the failed step (log tail saved under `~/.cache/moonlight-plus-codemagic/`).
+  - `status`, `cancel ID`, `download ID` (artifacts, with SHA-256).
+- `codemagic.yaml` (workflow `ios-unsigned`, Mac mini M2): unsigned IPA artifact `Moonlight-plus.ipa`. It is started only through the Codemagic API (`tools/codemagic.sh build`), never on push (see DECISIONS D8).
 - `tools/release.sh VERSION IPA`, run on the PC, does three things:
   - creates GitHub Release `vVERSION` with the IPA and notes from `docs/releases/vVERSION.md`;
   - rebuilds the SideStore source with `tools/make_source.py`;

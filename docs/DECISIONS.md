@@ -67,6 +67,24 @@ So the cause is macOS runner assignment for this account, not a label typo or th
 
 **Backup.** `.github/workflows/build.yml` is kept on `runs-on: macos-15` with `workflow_dispatch` only, so it never queues by itself. Run it by hand if GitHub starts assigning macOS runners to this account.
 
+## D9. Local pre-flight check before every Codemagic build (2026-12-14)
+
+**Why.** A Codemagic build can wait a long time for a free Mac (about an hour on 2026-12-14), and free minutes are limited. A full local build is not possible on Windows: xtool's Darwin SDK and toolchain can compile and link iOS code, but there is no `ibtool` (storyboards, xib), `actool` (asset catalog) or `momc` (Core Data model), and no code signing. Most build failures, however, are compile or link errors, and those can be found locally in seconds.
+
+**What `tools/preflight.sh` checks.**
+- Project: every file in the `Moonlight` and `moonlight-common` targets exists; every file under `Limelight/Plus/` is in the iOS target; the bundle ID is still `com.mohmaherdaghman-cyber.moonlightplus`; there are no entitlements and no extra targets (free Apple ID). The dependency pins match `setup-deps.py` and `Package.resolved`.
+- Resources: `Limelight-Info.plist` parses (name Moonlight+, `moonlightplus://` and not `moonlight://`); storyboards and xibs are valid XML and every custom class has an `@implementation`; asset catalog JSON and referenced images; Core Data model XML and current version.
+- Compile: all `.m`/`.c` of the iOS target, the Core Data classes Xcode would generate from the model (written by the checker from the model XML), and all of `moonlight-common` (moonlight-common-c, enet, nanors). It uses `-target arm64-apple-ios17.0`, the iOS SDK, the same language standard, defines, header search paths, prefix header, modules and ARC as the Release configuration.
+  - The warning flags were checked one by one against the clang command lines of the real Codemagic archive (build #1, Xcode 27.2): identical for all 88 files, in the same order.
+  - On the code of build #1, the checker reports the same 12 warnings as Xcode did (3 in `ControlStream.c`, 9 in enet), and no others.
+- Link: the app binary is linked with `ld64.lld` against the same libraries and frameworks (FFmpeg, opus, expat, libxml2, OpenSSL, SDL3, UIKit...). Undefined symbols fail it.
+
+**What fails it.** Any compiler error, including the warnings the project makes errors (`-Werror=return-type`, ...). Any warning on a line Moonlight+ added or changed: everything in `Limelight/Plus/`, and our lines in upstream files, compared with the upstream merge-base (submodules with the commit upstream pins). Upstream's own warnings are listed as notes only. Link errors and project/resource problems also fail it. `--warnings-ok` turns our warnings into notes for a one-off build.
+
+**Limits (what only Codemagic catches).** Storyboard/xib/asset catalog/model *compilation* (only their structure is checked), differences between the iOS 27.1 SDK here and Xcode's 27.2 SDK, and Xcode-only steps (SwiftPM resolution, embedding, packaging).
+
+**Process.** Builds are started only with `bash tools/codemagic.sh build`, which runs the pre-flight first and does not trigger anything if it fails. Verified by planting a compile error, a Moonlight+ warning, a missing symbol and a broken storyboard class: each one failed the check.
+
 ## Idea sources (filled in as features land)
 
 | Feature | Inspired by |
