@@ -1014,7 +1014,6 @@
     if (![MLPSettings shared].cheatSheetShown) {
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
             __strong typeof(weakSelf) s = weakSelf;
-        if (s == nil) return;
             if (s != nil && weakContainer != nil && s.window != nil) {
                 [MLPCheatSheetView showInView:weakContainer absoluteTouchMode:s->mlpAbsoluteMode];
             }

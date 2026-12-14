@@ -25,8 +25,8 @@ VoidLink files worth studying/porting (credit in file headers if code is ported)
 
 ## D3. Build without a Mac
 
-GitHub Actions `macos-latest` runner, `xcodebuild archive` with `CODE_SIGNING_ALLOWED=NO`, zip `Payload/` → unsigned `.ipa`. SideStore re-signs it with the free Apple ID. Tagged builds (`v*`) create a GitHub Release and publish a SideStore source on GitHub Pages:
-`https://mohmaherdaghman-cyber.github.io/moonlight-plus/source.json`.
+`xcodebuild archive` with code signing disabled, zip `Payload/` → unsigned `.ipa`. SideStore re-signs it with the free Apple ID. The build runs on Codemagic (see D8). Releases and the SideStore source are published from the PC with `tools/release.sh`:
+`https://mohmaherdaghman-cyber.github.io/moonlight-plus/source.json` (GitHub Pages, `gh-pages` branch).
 Upstream `ci.yml` was removed (it targets a runner label we don't have and builds tvOS).
 
 ## D4. Why the two pain points happen in upstream (root causes from source)
@@ -47,6 +47,25 @@ Apollo (`ClassicOldSong/Apollo`): last release v0.4.6 (2025-07), last push 2026-
 ## D7. Target device
 
 iPad Pro 12.9" (M2), iPadOS 27.0.1: ProMotion 120 Hz, Apple Pencil hover, Stage Manager and PiP are all available. Native resolution 2732x2048.
+
+## D8. iOS builds move from GitHub Actions to Codemagic (2026-12-14)
+
+**What happened on GitHub Actions.** The account `mohmaherdaghman-cyber` was created on 2026-12-05. On this new account, GitHub never assigned an Apple Silicon macOS runner (`macos-latest`, `macos-15`, `macos-26`, `xcode-27`). Each job ended with "not acquired by Runner of type hosted" or sat in the queue. `macos-26-intel` ran once, then stopped being assigned too. Diagnosis:
+- The repo is public and Actions is enabled with all actions allowed.
+- `ubuntu-latest` jobs start at once.
+- A minimal job on the standard `macos-15` label, running only `sw_vers && xcodebuild -version`, waited 628 s without a runner and was cancelled.
+
+So the cause is macOS runner assignment for this account, not a label typo or the repo's settings.
+
+**Decision.** Official builds run on Codemagic:
+- Machine and toolchain: the free `mac_mini_m2` machine, `xcode: latest` (stable; Xcode 27.2 / iOS 27.2 SDK on 2026-12-14).
+- Config: `codemagic.yaml`, workflow `ios-unsigned`, max 30 min.
+- Triggers: there is no `triggering` section, so nothing builds on push or PR. Builds start only through the Codemagic REST API (`POST /api/v3/apps/{app_id}/builds`), to save the free monthly minutes.
+- No cache: there is no SPM/CocoaPods, the only dependency is one prebuilt zip, and an archive does not reuse DerivedData reliably.
+- No GitHub token is stored in Codemagic. The IPA is downloaded through the Codemagic API to the PC, and `tools/release.sh` creates the GitHub Release and republishes the SideStore source there.
+- The Codemagic API token is kept only in the PC's user environment variable `CM_API_TOKEN`, never in the repo.
+
+**Backup.** `.github/workflows/build.yml` is kept on `runs-on: macos-15` with `workflow_dispatch` only, so it never queues by itself. Run it by hand if GitHub starts assigning macOS runners to this account.
 
 ## Idea sources (filled in as features land)
 

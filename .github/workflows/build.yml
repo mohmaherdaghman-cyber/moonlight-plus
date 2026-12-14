@@ -1,28 +1,22 @@
-name: Build Moonlight+
+name: Build Moonlight+ (backup, manual)
 
+# BACKUP ONLY. Official builds run on Codemagic (codemagic.yaml, docs/DECISIONS.md D8),
+# because GitHub did not assign any macOS runner to this account.
+# Manual trigger only, so it can never sit in the queue by itself.
 on:
-  push:
-    branches: [main]
-    tags: ['v*']
-    paths-ignore: ['docs/**', '**.md']
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}
   cancel-in-progress: true
 
 permissions:
-  contents: write
-  pages: write
-  id-token: write
+  contents: read
 
 jobs:
   build:
-    # Apple Silicon images (macos-26, xcode-27) are not being assigned to this
-    # account, so build on Intel with the newest Xcode there. The code builds with
-    # the iOS 26 SDK (MLP_HAS_SDK_27_* guards); set RUNNER to xcode-27 to switch back.
-    runs-on: ${{ vars.RUNNER || 'macos-26-intel' }}
-    timeout-minutes: 60
+    runs-on: macos-15
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -34,13 +28,6 @@ jobs:
           XC=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -v -i beta | sort -V | tail -1 || true)
           if [ -n "$XC" ]; then echo "Using $XC"; sudo xcode-select -s "$XC"; fi
           xcodebuild -version
-
-      - name: Version
-        id: ver
-        run: |
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF#refs/tags/v}"; else V="$(cat VERSION)"; fi
-          echo "version=$V" >> "$GITHUB_OUTPUT"
-          echo "Version $V build ${{ github.run_number }}"
 
       - name: Download dependencies
         run: python3 setup-deps.py
@@ -57,7 +44,7 @@ jobs:
             -sdk iphoneos -destination 'generic/platform=iOS' \
             -archivePath build/Moonlight.xcarchive \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" \
-            MARKETING_VERSION=${{ steps.ver.outputs.version }} CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            MARKETING_VERSION="$(tr -d '[:space:]' < VERSION)" CURRENT_PROJECT_VERSION=${{ github.run_number }} \
             > build/xcodebuild.log 2>&1
           RC=$?
           grep -E "error:|\*\* ARCHIVE" build/xcodebuild.log | head -100
@@ -70,14 +57,12 @@ jobs:
         run: |
           mkdir -p out/Payload
           cp -R build/Moonlight.xcarchive/Products/Applications/Moonlight.app out/Payload/
-          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" out/Payload/Moonlight.app/Info.plist
-          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" out/Payload/Moonlight.app/Info.plist
-          cd out && zip -qry MoonlightPlus.ipa Payload && ls -l MoonlightPlus.ipa
+          cd out && zip -qry Moonlight-plus.ipa Payload && ls -l Moonlight-plus.ipa
 
       - uses: actions/upload-artifact@v4
         with:
-          name: MoonlightPlus-${{ steps.ver.outputs.version }}-build${{ github.run_number }}
-          path: out/MoonlightPlus.ipa
+          name: Moonlight-plus-build${{ github.run_number }}
+          path: out/Moonlight-plus.ipa
 
       - name: Upload build log on failure
         if: failure()
@@ -85,35 +70,3 @@ jobs:
         with:
           name: xcodebuild-log
           path: build/xcodebuild.log
-
-      - name: GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          TAG="${GITHUB_REF#refs/tags/}"
-          NOTES="docs/releases/$TAG.md"
-          [ -f "$NOTES" ] || { echo "Moonlight+ $TAG" > /tmp/notes.md; NOTES=/tmp/notes.md; }
-          gh release create "$TAG" out/MoonlightPlus.ipa --title "Moonlight+ $TAG" --notes-file "$NOTES"
-
-  sidestore-source:
-    needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-    steps:
-      - uses: actions/checkout@v4
-      - name: Build source.json from releases
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p site
-          gh api "repos/${{ github.repository }}/releases?per_page=30" > /tmp/releases.json
-          python3 .github/scripts/make_source.py /tmp/releases.json "${{ github.repository }}" site/source.json
-          cp sidestore/icon.png site/icon.png
-          cat site/source.json
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-      - uses: actions/deploy-pages@v4

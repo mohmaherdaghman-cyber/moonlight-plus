@@ -24,8 +24,9 @@ URL actions + App Intents in the main app, quick actions, per-app profiles, log 
 ## Risks
 | Risk | Mitigation |
 |---|---|
-| GitHub `macos-latest` Xcode may lag the SDK upstream expects | Workflow selects the newest installed Xcode; fall back to an explicit `macos-*` image if needed |
-| No local compiler: every ObjC change needs a CI round trip | Small commits, read logs via `gh`, keep logic in testable pure classes |
+| GitHub won't assign macOS runners to this new account | Builds moved to Codemagic (`codemagic.yaml`, DECISIONS D8); `build.yml` kept as a manual backup |
+| Codemagic free minutes are limited | API-triggered builds only, 30-min cap, batch fixes per build |
+| No local compiler: every ObjC change needs a CI round trip | Small commits, read logs through the Codemagic API, keep logic in testable pure classes |
 | Free Apple ID: 7-day signing, 3 active apps / 10 App IDs per week | One target, no extensions; SideStore auto-refresh |
 | Native touch needs host support | Feature-detect with `LI_FF_PEN_TOUCH_EVENTS`; grey out otherwise |
 | Coexistence | Separate bundle ID → separate container and pairing cert; re-check every milestone |

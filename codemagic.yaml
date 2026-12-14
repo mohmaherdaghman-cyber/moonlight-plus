@@ -1,0 +1,76 @@
+# Moonlight+ iOS build on Codemagic (see docs/DECISIONS.md, D8).
+#
+# Produces an UNSIGNED .ipa; SideStore re-signs it with the user's free Apple ID.
+# There is no `triggering` section on purpose: builds never start on push or PR,
+# only when started through the Codemagic API (or the "Start new build" button).
+
+workflows:
+  ios-unsigned:
+    name: Moonlight+ unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: latest   # newest stable Xcode on Codemagic (not the "edge" beta)
+    # No cache: there is no SPM/CocoaPods, the only dependency is one prebuilt zip
+    # (setup-deps.py, a few seconds), and `xcodebuild archive` does not reuse a
+    # restored DerivedData reliably. Uploading/restoring a cache would cost more
+    # build minutes than it saves. Revisit if compile time grows.
+    scripts:
+      - name: Submodules
+        script: |
+          git submodule sync --recursive
+          git submodule update --init --recursive
+          git submodule status --recursive
+
+      - name: Toolchain
+        script: |
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i iphoneos || xcodebuild -downloadPlatform iOS
+
+      - name: Dependencies
+        script: python3 setup-deps.py
+
+      - name: Archive (unsigned)
+        script: |
+          set +e
+          mkdir -p build
+          VERSION="$(tr -d '[:space:]' < VERSION)"
+          echo "Moonlight+ $VERSION (build ${BUILD_NUMBER:-1})"
+          xcodebuild archive \
+            -project Moonlight.xcodeproj -scheme Moonlight -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -archivePath build/Moonlight.xcarchive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" \
+            MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="${BUILD_NUMBER:-1}" \
+            > build/xcodebuild.log 2>&1
+          RC=$?
+          echo "xcodebuild exit code: $RC"
+          echo "===== errors ====="
+          grep -n -E "(error|fatal error):|Undefined symbols|ld: |clang: error|\*\* ARCHIVE" build/xcodebuild.log | head -200
+          if [ $RC -ne 0 ] || [ ! -d build/Moonlight.xcarchive/Products/Applications/Moonlight.app ]; then
+            echo "===== context ====="
+            grep -n -B3 -A6 -E "(error|fatal error):" build/xcodebuild.log | head -400
+            echo "===== tail ====="
+            tail -60 build/xcodebuild.log
+            exit 1
+          fi
+
+      - name: Package IPA
+        script: |
+          set -e
+          APP=build/Moonlight.xcarchive/Products/Applications/Moonlight.app
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP/Info.plist"
+          echo "MinimumOSVersion: $(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist")"
+          echo "DTSDKName: $(/usr/libexec/PlistBuddy -c 'Print :DTSDKName' "$APP/Info.plist")"
+          rm -rf out && mkdir -p out/Payload
+          cp -R "$APP" out/Payload/
+          (cd out && zip -qry Moonlight-plus.ipa Payload)
+          ls -l out/Moonlight-plus.ipa
+          shasum -a 256 out/Moonlight-plus.ipa
+
+    artifacts:
+      - out/Moonlight-plus.ipa
+      - build/xcodebuild.log

@@ -37,7 +37,7 @@ Logic classes take plain values (points, timestamps) and output commands, so XCT
 | `Moonlight.xcodeproj/project.pbxproj` | iOS bundle ID, new source files |
 | `Limelight/Limelight-Info.plist` | Display name, URL scheme, local-network string |
 | `Limelight/Images.xcassets/AppIcon.appiconset/*` | New icon |
-| `.github/workflows/ci.yml` | Removed (replaced by `build.yml`) |
+| `.github/workflows/ci.yml` | Removed (builds run on Codemagic, `codemagic.yaml`; `build.yml` is a manual backup) |
 | `Limelight/Input/StreamView.h/.m` | Creates the keyboard proxy, N-finger keyboard toggle, overlay buttons, keyboard auto-pan (all in a `#pragma mark - Moonlight+` block, iOS only) |
 | `Limelight/Input/AbsoluteTouchHandler.m` | Two-finger scroll + two-finger tap right click, deferred left press |
 | `Limelight/Input/RelativeTouchHandler.m` | Two-finger scroll goes through `MLPScrollEngine` (horizontal + momentum) |
@@ -47,4 +47,9 @@ Files under `Limelight/Plus/` are added to the iOS target only by `tools/add_plu
 
 ## Build and release
 
-`.github/workflows/build.yml`: push to `main` → unsigned IPA artifact; tag `vX.Y.Z` → GitHub Release with the IPA plus the SideStore source on GitHub Pages (`.github/scripts/make_source.py`). Release notes are read from `docs/releases/vX.Y.Z.md`.
+- `codemagic.yaml` (workflow `ios-unsigned`, Mac mini M2): unsigned IPA artifact `Moonlight-plus.ipa`. It is started only through the Codemagic API, never on push (see DECISIONS D8).
+- `tools/release.sh VERSION IPA`, run on the PC, does three things:
+  - creates GitHub Release `vVERSION` with the IPA and notes from `docs/releases/vVERSION.md`;
+  - rebuilds the SideStore source with `tools/make_source.py`;
+  - publishes it on the `gh-pages` branch (GitHub Pages).
+- `.github/workflows/build.yml` is the same build on GitHub `macos-15`. It is manual only and kept as a backup.
