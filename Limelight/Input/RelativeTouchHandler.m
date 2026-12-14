@@ -7,6 +7,9 @@
 //
 
 #import "RelativeTouchHandler.h"
+#if !TARGET_OS_TV
+#import "MLPScrollEngine.h" // Moonlight+: two-finger scroll with momentum
+#endif
 
 #include <Limelight.h>
 
@@ -64,6 +67,9 @@ static const int REFERENCE_HEIGHT = 720;
     if ([[event allTouches] count] == 1) {
         UITouch *touch = [[event allTouches] anyObject];
         originalLocation = touchLocation = [touch locationInView:view];
+#if !TARGET_OS_TV
+        [[MLPScrollEngine shared] stopMomentum];
+#endif
         if (!isDragging) {
             dragTimer = [NSTimer scheduledTimerWithTimeInterval:0.650
                                                      target:self
@@ -77,7 +83,15 @@ static const int REFERENCE_HEIGHT = 720;
         CGPoint secondLocation = [[[[event allTouches] allObjects] objectAtIndex:1] locationInView:view];
         
         originalLocation = touchLocation = CGPointMake((firstLocation.x + secondLocation.x) / 2, (firstLocation.y + secondLocation.y) / 2);
+#if !TARGET_OS_TV
+        [[MLPScrollEngine shared] beginAtPoint:touchLocation timestamp:event.timestamp];
+#endif
     }
+#if !TARGET_OS_TV
+    else {
+        [[MLPScrollEngine shared] cancel];
+    }
+#endif
 }
 
 - (void)touchesMoved:(NSSet *)touches withEvent:(UIEvent *)event {
@@ -107,9 +121,13 @@ static const int REFERENCE_HEIGHT = 720;
         CGPoint secondLocation = [[[[event allTouches] allObjects] objectAtIndex:1] locationInView:view];
         
         CGPoint avgLocation = CGPointMake((firstLocation.x + secondLocation.x) / 2, (firstLocation.y + secondLocation.y) / 2);
+#if !TARGET_OS_TV
+        [[MLPScrollEngine shared] moveToPoint:avgLocation timestamp:event.timestamp];
+#else
         if (touchLocation.y != avgLocation.y) {
             LiSendHighResScrollEvent((avgLocation.y - touchLocation.y) * 10);
         }
+#endif
 
         // If we've moved far enough to confirm this wasn't just human/machine error,
         // mark it as such.
@@ -122,6 +140,11 @@ static const int REFERENCE_HEIGHT = 720;
 }
 
 - (void)touchesEnded:(NSSet *)touches withEvent:(UIEvent *)event {
+#if !TARGET_OS_TV
+    if ([MLPScrollEngine shared].isScrolling) {
+        [[MLPScrollEngine shared] endAtTimestamp:event.timestamp];
+    }
+#endif
     [dragTimer invalidate];
     dragTimer = nil;
     if (isDragging) {
@@ -171,6 +194,9 @@ static const int REFERENCE_HEIGHT = 720;
 }
 
 - (void)touchesCancelled:(NSSet *)touches withEvent:(UIEvent *)event {
+#if !TARGET_OS_TV
+    [[MLPScrollEngine shared] cancel];
+#endif
     [dragTimer invalidate];
     dragTimer = nil;
     if (isDragging) {

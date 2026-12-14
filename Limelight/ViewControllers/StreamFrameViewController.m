@@ -204,6 +204,8 @@ static const CGFloat MIN_EXIT_SWIPE_DISTANCE = 100;
         _scrollView = [[UIScrollView alloc] initWithFrame:self.view.frame];
 #if !TARGET_OS_TV
         [_scrollView.panGestureRecognizer setMinimumNumberOfTouches:2];
+        // Moonlight+: at 1x zoom, two-finger drags scroll the PC instead of panning
+        _scrollView.panGestureRecognizer.enabled = NO;
 #endif
         [_scrollView setShowsHorizontalScrollIndicator:NO];
         [_scrollView setShowsVerticalScrollIndicator:NO];
@@ -222,6 +224,9 @@ static const CGFloat MIN_EXIT_SWIPE_DISTANCE = 100;
     [self.view addSubview:_stageLabel];
     [self.view addSubview:_spinner];
     [self.view addSubview:_tipLabel];
+#if !TARGET_OS_TV
+    [_streamView mlpInstallOverlayInView:self.view];
+#endif
 }
 
 - (void)viewDidLayoutSubviews {
@@ -246,6 +251,9 @@ static const CGFloat MIN_EXIT_SWIPE_DISTANCE = 100;
     _stageLabel.center = CGPointMake(bounds.size.width / 2, bounds.size.height / 2);
     _spinner.center = CGPointMake(bounds.size.width / 2, bounds.size.height / 2 - _stageLabel.frame.size.height - _spinner.frame.size.height);
     _tipLabel.center = CGPointMake(bounds.size.width / 2, bounds.size.height * 0.9);
+#if !TARGET_OS_TV
+    [_streamView mlpLayoutOverlayInBounds:bounds];
+#endif
     if (_overlayView != nil) {
         _overlayView.center = CGPointMake(bounds.size.width / 2, _overlayView.frame.size.height / 2);
     }
@@ -254,6 +262,13 @@ static const CGFloat MIN_EXIT_SWIPE_DISTANCE = 100;
 - (UIView *)viewForZoomingInScrollView:(UIScrollView *)scrollView {
     return _streamView;
 }
+
+#if !TARGET_OS_TV
+// Moonlight+: only pan the zoomed picture when it is actually zoomed in
+- (void)scrollViewDidZoom:(UIScrollView *)scrollView {
+    scrollView.panGestureRecognizer.enabled = scrollView.zoomScale > 1.01;
+}
+#endif
 
 - (void)willMoveToParentViewController:(UIViewController *)parent {
     // Only cleanup when we're being destroyed

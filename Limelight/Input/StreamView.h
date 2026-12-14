@@ -32,6 +32,10 @@
 
 #if !TARGET_OS_TV
 - (void) updateCursorLocation:(CGPoint)location isMouse:(BOOL)isMouse;
+
+// Moonlight+
+- (void) mlpInstallOverlayInView:(UIView*)container;
+- (void) mlpLayoutOverlayInBounds:(CGRect)bounds;
 #endif
 
 @end

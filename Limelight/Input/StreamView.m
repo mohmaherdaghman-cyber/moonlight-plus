@@ -16,8 +16,23 @@
 #import "RelativeTouchHandler.h"
 #import "AbsoluteTouchHandler.h"
 #import "KeyboardInputField.h"
+#if !TARGET_OS_TV
+#import "MLPTextInputProxy.h"
+#import "MLPOverlayControls.h"
+#import "MLPCheatSheetView.h"
+#import "MLPSettings.h"
+#import "MLPSettingsViewController.h"
+#import "MLPScrollEngine.h"
+#endif
 
 @implementation StreamView {
+#if !TARGET_OS_TV
+    // Moonlight+
+    MLPTextInputProxy* mlpProxy;
+    MLPOverlayControls* mlpOverlay;
+    BOOL mlpAbsoluteMode;
+    CGPoint mlpLastCursorPoint;
+#endif
     OnScreenControls* onScreenControls;
     
     KeyboardInputField* keyInputField;
@@ -130,6 +145,8 @@
         }];
         [self addInteraction:hingeInteraction];
     }
+
+    [self mlpSetupWithAbsoluteMode:settings.absoluteTouchMode];
 #endif
     
     // This is critical to ensure keyboard events are delivered to this
@@ -389,7 +406,14 @@
         // activation of one or two finger gestures when a three finger gesture
         // is triggered.
         [touchHandler touchesBegan:touches withEvent:event];
-        
+
+#if !TARGET_OS_TV
+        // Moonlight+: N-finger tap toggles our own keyboard proxy
+        if ([[event allTouches] count] == (NSUInteger)[MLPSettings shared].keyboardFingerCount) {
+            [[MLPScrollEngine shared] cancel];
+            [mlpProxy toggleKeyboard];
+        }
+#else
         if ([[event allTouches] count] == 3) {
             if (isInputingText) {
                 Log(LOG_D, @"Closing the keyboard");
@@ -426,6 +450,7 @@
                 isInputingText = true;
             }
         }
+#endif
     }
 }
 
@@ -658,6 +683,9 @@
 
 #if !TARGET_OS_TV
 - (void) updateCursorLocation:(CGPoint)location isMouse:(BOOL)isMouse {
+    if (!isMouse) {
+        mlpLastCursorPoint = location; // Moonlight+: used to keep it above the keyboard
+    }
     CGPoint normalizedLocation = [self adjustCoordinatesForVideoArea:location];
     CGSize videoSize = [self getVideoAreaSize];
     
@@ -923,6 +951,128 @@
 #if !TARGET_OS_TV
 - (BOOL)isMultipleTouchEnabled {
     return YES;
+}
+
+#pragma mark - Moonlight+
+
+- (void)mlpSetupWithAbsoluteMode:(BOOL)absolute {
+    mlpAbsoluteMode = absolute;
+    mlpProxy = [[MLPTextInputProxy alloc] init];
+    [self addSubview:mlpProxy];
+
+    NSNotificationCenter* nc = [NSNotificationCenter defaultCenter];
+    [nc addObserver:self selector:@selector(mlpSettingsChanged:) name:MLPSettingsDidChangeNotification object:nil];
+    [nc addObserver:self selector:@selector(mlpKeyboardWillChange:) name:UIKeyboardWillChangeFrameNotification object:nil];
+    [nc addObserver:self selector:@selector(mlpKeyboardWillHide:) name:UIKeyboardWillHideNotification object:nil];
+}
+
+- (void)mlpSettingsChanged:(NSNotification*)note {
+    [mlpProxy applySettings];
+}
+
+- (UIViewController*)mlpViewController {
+    UIResponder* r = self;
+    while (r != nil && ![r isKindOfClass:[UIViewController class]]) {
+        r = r.nextResponder;
+    }
+    return (UIViewController*)r;
+}
+
+- (void)mlpInstallOverlayInView:(UIView*)container {
+    if (mlpOverlay != nil) {
+        return;
+    }
+    mlpOverlay = [[MLPOverlayControls alloc] init];
+    __weak typeof(self) weakSelf = self;
+    __weak UIView* weakContainer = container;
+    mlpOverlay.onKeyboard = ^{
+        __strong typeof(weakSelf) s = weakSelf;
+        if (s == nil) return;
+        [s->mlpProxy toggleKeyboard];
+    };
+    mlpOverlay.onHelp = ^{
+        __strong typeof(weakSelf) s = weakSelf;
+        if (s == nil) return;
+        if (weakContainer != nil) {
+            [MLPCheatSheetView showInView:weakContainer absoluteTouchMode:s->mlpAbsoluteMode];
+        }
+    };
+    mlpOverlay.onSettings = ^{
+        __strong typeof(weakSelf) s = weakSelf;
+        if (s == nil) return;
+        UIViewController* vc = [s mlpViewController];
+        if (vc != nil) {
+            [s->mlpProxy hideKeyboard];
+            [MLPSettingsViewController presentFrom:vc];
+        }
+    };
+    [container addSubview:mlpOverlay];
+    [mlpOverlay placeInBounds:container.bounds];
+
+    if (![MLPSettings shared].cheatSheetShown) {
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            __strong typeof(weakSelf) s = weakSelf;
+        if (s == nil) return;
+            if (s != nil && weakContainer != nil && s.window != nil) {
+                [MLPCheatSheetView showInView:weakContainer absoluteTouchMode:s->mlpAbsoluteMode];
+            }
+        });
+    }
+}
+
+- (void)mlpLayoutOverlayInBounds:(CGRect)bounds {
+    [mlpOverlay.superview bringSubviewToFront:mlpOverlay];
+    [mlpOverlay placeInBounds:bounds];
+}
+
+// Keep the spot being typed into (the last touch / cursor position) above the
+// on-screen keyboard. Only possible in touchscreen mode, where we know where
+// the cursor is; the StreamView lives in a UIScrollView there.
+- (void)mlpKeyboardWillChange:(NSNotification*)note {
+    if (!mlpAbsoluteMode || !mlpProxy.isFirstResponder || ![self.superview isKindOfClass:[UIScrollView class]]) {
+        return;
+    }
+    UIScrollView* sv = (UIScrollView*)self.superview;
+    UIView* host = sv.superview;
+    UIScreen* screen = self.window.windowScene.screen;
+    if (host == nil || screen == nil) {
+        return;
+    }
+    CGRect kbScreen = [note.userInfo[UIKeyboardFrameEndUserInfoKey] CGRectValue];
+    CGRect kb = [host convertRect:kbScreen fromCoordinateSpace:screen.coordinateSpace];
+    if (CGRectIsEmpty(kb) || CGRectIsEmpty(CGRectIntersection(kb, host.bounds))) {
+        // Floating / undocked keyboard: nothing to do
+        return;
+    }
+    CGPoint cursor = [self convertPoint:mlpLastCursorPoint toView:host];
+    const CGFloat margin = 90;
+    CGFloat needed = cursor.y + margin - kb.origin.y;
+    UIEdgeInsets inset = sv.contentInset;
+    inset.bottom = kb.size.height;
+    double duration = [note.userInfo[UIKeyboardAnimationDurationUserInfoKey] doubleValue];
+    [UIView animateWithDuration:MAX(duration, 0.2) animations:^{
+        sv.contentInset = inset;
+        if (needed > 0) {
+            sv.contentOffset = CGPointMake(sv.contentOffset.x, sv.contentOffset.y + MIN(needed, kb.size.height));
+        }
+    }];
+}
+
+- (void)mlpKeyboardWillHide:(NSNotification*)note {
+    if (![self.superview isKindOfClass:[UIScrollView class]]) {
+        return;
+    }
+    UIScrollView* sv = (UIScrollView*)self.superview;
+    if (sv.contentInset.bottom == 0) {
+        return;
+    }
+    UIEdgeInsets inset = sv.contentInset;
+    inset.bottom = 0;
+    CGFloat maxY = MAX(0, sv.contentSize.height - sv.bounds.size.height);
+    [UIView animateWithDuration:0.25 animations:^{
+        sv.contentInset = inset;
+        sv.contentOffset = CGPointMake(sv.contentOffset.x, MIN(sv.contentOffset.y, maxY));
+    }];
 }
 #endif
 

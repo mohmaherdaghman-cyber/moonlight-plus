@@ -138,6 +138,14 @@
 		FBD349621A0089F6002D2A60 /* DataManager.m in Sources */ = {isa = PBXBuildFile; fileRef = FBD349611A0089F6002D2A60 /* DataManager.m */; };
 		FBDE86E019F7A837001C18A8 /* UIComputerView.m in Sources */ = {isa = PBXBuildFile; fileRef = FBDE86DF19F7A837001C18A8 /* UIComputerView.m */; };
 		FBDE86E619F82297001C18A8 /* UIAppView.m in Sources */ = {isa = PBXBuildFile; fileRef = FBDE86E519F82297001C18A8 /* UIAppView.m */; };
+		E8994DC8F0364C502B870C0A /* MLPCheatSheetView.m in Sources */ = {isa = PBXBuildFile; fileRef = 648F07EA4EB04F9C2697F720 /* MLPCheatSheetView.m */; };
+		E653B2794EF5004C04B136FF /* MLPKeySender.m in Sources */ = {isa = PBXBuildFile; fileRef = 6CEEEAB5AB97AF5BB1C4E092 /* MLPKeySender.m */; };
+		7878BABE194BB2493EB733FA /* MLPKeyboardAccessoryBar.m in Sources */ = {isa = PBXBuildFile; fileRef = A49208263FB1A67CBDE014EB /* MLPKeyboardAccessoryBar.m */; };
+		F1710743681AC863172AEC93 /* MLPOverlayControls.m in Sources */ = {isa = PBXBuildFile; fileRef = 71E02C5029B10B0B7BAD1E9F /* MLPOverlayControls.m */; };
+		38FE29083EE5B66ABAB7CAA3 /* MLPScrollEngine.m in Sources */ = {isa = PBXBuildFile; fileRef = 4D1B3EDA016D66282A5B0090 /* MLPScrollEngine.m */; };
+		C82420427EC3EB95E3D86D3A /* MLPSettings.m in Sources */ = {isa = PBXBuildFile; fileRef = 11C585839913BB51541EF42D /* MLPSettings.m */; };
+		CEF94E49A83FF13B5FA38861 /* MLPSettingsViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 09ACB9DC8D5DF36E90FB13B8 /* MLPSettingsViewController.m */; };
+		FFC5F2EA2384F453564482DE /* MLPTextInputProxy.m in Sources */ = {isa = PBXBuildFile; fileRef = BBCE375A524876351B9B4149 /* MLPTextInputProxy.m */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -350,6 +358,22 @@
 		FBDE86DF19F7A837001C18A8 /* UIComputerView.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = UIComputerView.m; sourceTree = "<group>"; };
 		FBDE86E419F82297001C18A8 /* UIAppView.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = UIAppView.h; sourceTree = "<group>"; };
 		FBDE86E519F82297001C18A8 /* UIAppView.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = UIAppView.m; sourceTree = "<group>"; };
+		DD91EE68CF9C2912C93F832B /* MLPCheatSheetView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MLPCheatSheetView.h; sourceTree = "<group>"; };
+		648F07EA4EB04F9C2697F720 /* MLPCheatSheetView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = MLPCheatSheetView.m; sourceTree = "<group>"; };
+		B8DA3697CCE66FD400329982 /* MLPKeySender.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MLPKeySender.h; sourceTree = "<group>"; };
+		6CEEEAB5AB97AF5BB1C4E092 /* MLPKeySender.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = MLPKeySender.m; sourceTree = "<group>"; };
+		37212B44E096617A06F38625 /* MLPKeyboardAccessoryBar.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MLPKeyboardAccessoryBar.h; sourceTree = "<group>"; };
+		A49208263FB1A67CBDE014EB /* MLPKeyboardAccessoryBar.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = MLPKeyboardAccessoryBar.m; sourceTree = "<group>"; };
+		02A4A71D4719AE28A8DA7077 /* MLPOverlayControls.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MLPOverlayControls.h; sourceTree = "<group>"; };
+		71E02C5029B10B0B7BAD1E9F /* MLPOverlayControls.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = MLPOverlayControls.m; sourceTree = "<group>"; };
+		B1FAAA1BF08C8610EE342A6C /* MLPScrollEngine.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MLPScrollEngine.h; sourceTree = "<group>"; };
+		4D1B3EDA016D66282A5B0090 /* MLPScrollEngine.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = MLPScrollEngine.m; sourceTree = "<group>"; };
+		6A04E166609B6A7DB715058A /* MLPSettings.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MLPSettings.h; sourceTree = "<group>"; };
+		11C585839913BB51541EF42D /* MLPSettings.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = MLPSettings.m; sourceTree = "<group>"; };
+		546B022672F04E1C6A2291EB /* MLPSettingsViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MLPSettingsViewController.h; sourceTree = "<group>"; };
+		09ACB9DC8D5DF36E90FB13B8 /* MLPSettingsViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = MLPSettingsViewController.m; sourceTree = "<group>"; };
+		196EE48FE27A365DBEE239B5 /* MLPTextInputProxy.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MLPTextInputProxy.h; sourceTree = "<group>"; };
+		BBCE375A524876351B9B4149 /* MLPTextInputProxy.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = MLPTextInputProxy.m; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -470,6 +494,7 @@
 				D4746EEA1CBC740C006FB401 /* Moonlight-Bridging-Header.h */,
 				FB89460419F646E200339C8A /* Crypto */,
 				FB89460919F646E200339C8A /* Input */,
+				7D4AE51D0CF92AA18784D2C9 /* Plus */,
 				FB89460E19F646E200339C8A /* Network */,
 				FB89461519F646E200339C8A /* Stream */,
 				FB89461E19F646E200339C8A /* Utility */,
@@ -735,6 +760,29 @@
 			name = Database;
 			sourceTree = "<group>";
 		};
+		7D4AE51D0CF92AA18784D2C9 /* Plus */ = {
+			isa = PBXGroup;
+			children = (
+				BBCE375A524876351B9B4149 /* MLPTextInputProxy.m */,
+				196EE48FE27A365DBEE239B5 /* MLPTextInputProxy.h */,
+				09ACB9DC8D5DF36E90FB13B8 /* MLPSettingsViewController.m */,
+				546B022672F04E1C6A2291EB /* MLPSettingsViewController.h */,
+				11C585839913BB51541EF42D /* MLPSettings.m */,
+				6A04E166609B6A7DB715058A /* MLPSettings.h */,
+				4D1B3EDA016D66282A5B0090 /* MLPScrollEngine.m */,
+				B1FAAA1BF08C8610EE342A6C /* MLPScrollEngine.h */,
+				71E02C5029B10B0B7BAD1E9F /* MLPOverlayControls.m */,
+				02A4A71D4719AE28A8DA7077 /* MLPOverlayControls.h */,
+				A49208263FB1A67CBDE014EB /* MLPKeyboardAccessoryBar.m */,
+				37212B44E096617A06F38625 /* MLPKeyboardAccessoryBar.h */,
+				6CEEEAB5AB97AF5BB1C4E092 /* MLPKeySender.m */,
+				B8DA3697CCE66FD400329982 /* MLPKeySender.h */,
+				648F07EA4EB04F9C2697F720 /* MLPCheatSheetView.m */,
+				DD91EE68CF9C2912C93F832B /* MLPCheatSheetView.h */,
+			);
+			path = Plus;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -936,6 +984,14 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				FFC5F2EA2384F453564482DE /* MLPTextInputProxy.m in Sources */,
+				CEF94E49A83FF13B5FA38861 /* MLPSettingsViewController.m in Sources */,
+				C82420427EC3EB95E3D86D3A /* MLPSettings.m in Sources */,
+				38FE29083EE5B66ABAB7CAA3 /* MLPScrollEngine.m in Sources */,
+				F1710743681AC863172AEC93 /* MLPOverlayControls.m in Sources */,
+				7878BABE194BB2493EB733FA /* MLPKeyboardAccessoryBar.m in Sources */,
+				E653B2794EF5004C04B136FF /* MLPKeySender.m in Sources */,
+				E8994DC8F0364C502B870C0A /* MLPCheatSheetView.m in Sources */,
 				FB290D0719B2C406004C83CF /* Limelight.xcdatamodeld in Sources */,
 				9819CC22254F180F008A7C8E /* AbsoluteTouchHandler.m in Sources */,
 				9819CC14254F107A008A7C8E /* RelativeTouchHandler.m in Sources */,
