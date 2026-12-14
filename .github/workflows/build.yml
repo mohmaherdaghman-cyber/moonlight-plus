@@ -18,7 +18,8 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-latest
+    # Same image upstream moonlight-ios uses; the code needs the iOS 27 SDK
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,10 +27,9 @@ jobs:
 
       - name: Select newest Xcode
         run: |
-          ls -d /Applications/Xcode*.app
-          XC=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
-          echo "Using $XC"
-          sudo xcode-select -s "$XC"
+          ls -d /Applications/Xcode*.app || true
+          XC=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -v -i beta | sort -V | tail -1 || true)
+          if [ -n "$XC" ]; then echo "Using $XC"; sudo xcode-select -s "$XC"; fi
           xcodebuild -version
 
       - name: Version
