@@ -1,0 +1,116 @@
+name: Build Moonlight+
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths-ignore: ['docs/**', '**.md']
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Select newest Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          XC=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
+          echo "Using $XC"
+          sudo xcode-select -s "$XC"
+          xcodebuild -version
+
+      - name: Version
+        id: ver
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF#refs/tags/v}"; else V="$(cat VERSION)"; fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "Version $V build ${{ github.run_number }}"
+
+      - name: Download dependencies
+        run: python3 setup-deps.py
+
+      - name: Download iOS platform
+        run: xcodebuild -downloadPlatform iOS || true
+
+      - name: Archive (unsigned)
+        run: |
+          mkdir -p build
+          set +e
+          xcodebuild archive \
+            -project Moonlight.xcodeproj -scheme Moonlight -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -archivePath build/Moonlight.xcarchive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" \
+            MARKETING_VERSION=${{ steps.ver.outputs.version }} CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            > build/xcodebuild.log 2>&1
+          RC=$?
+          grep -E "error:|\*\* ARCHIVE" build/xcodebuild.log | head -100
+          if [ $RC -ne 0 ] || [ ! -d build/Moonlight.xcarchive/Products/Applications/Moonlight.app ]; then
+            tail -150 build/xcodebuild.log
+            exit 1
+          fi
+
+      - name: Package IPA
+        run: |
+          mkdir -p out/Payload
+          cp -R build/Moonlight.xcarchive/Products/Applications/Moonlight.app out/Payload/
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" out/Payload/Moonlight.app/Info.plist
+          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" out/Payload/Moonlight.app/Info.plist
+          cd out && zip -qry MoonlightPlus.ipa Payload && ls -l MoonlightPlus.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MoonlightPlus-${{ steps.ver.outputs.version }}-build${{ github.run_number }}
+          path: out/MoonlightPlus.ipa
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-log
+          path: build/xcodebuild.log
+
+      - name: GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF#refs/tags/}"
+          NOTES="docs/releases/$TAG.md"
+          [ -f "$NOTES" ] || { echo "Moonlight+ $TAG" > /tmp/notes.md; NOTES=/tmp/notes.md; }
+          gh release create "$TAG" out/MoonlightPlus.ipa --title "Moonlight+ $TAG" --notes-file "$NOTES"
+
+  sidestore-source:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build source.json from releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p site
+          gh api "repos/${{ github.repository }}/releases?per_page=30" > /tmp/releases.json
+          python3 .github/scripts/make_source.py /tmp/releases.json "${{ github.repository }}" site/source.json
+          cp sidestore/icon.png site/icon.png
+          cat site/source.json
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
