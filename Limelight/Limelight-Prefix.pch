@@ -7,6 +7,19 @@
 #import <Availability.h>
 #include <TargetConditionals.h>
 
+// Moonlight+: let the code build with both the iOS 26 and iOS 27 SDKs.
+// Features that need the newer SDK are compiled out on the older one.
+#if (defined(__IPHONE_OS_VERSION_MAX_ALLOWED) && __IPHONE_OS_VERSION_MAX_ALLOWED >= 270000) || (defined(__TV_OS_VERSION_MAX_ALLOWED) && __TV_OS_VERSION_MAX_ALLOWED >= 270000)
+#define MLP_HAS_SDK_27_0 1
+#else
+#define MLP_HAS_SDK_27_0 0
+#endif
+#if (defined(__IPHONE_OS_VERSION_MAX_ALLOWED) && __IPHONE_OS_VERSION_MAX_ALLOWED >= 270100) || (defined(__TV_OS_VERSION_MAX_ALLOWED) && __TV_OS_VERSION_MAX_ALLOWED >= 270100)
+#define MLP_HAS_SDK_27_1 1
+#else
+#define MLP_HAS_SDK_27_1 0
+#endif
+
 #ifndef __IPHONE_3_0
 #warning "This project uses features only available in iOS SDK 3.0 and later."
 #endif

@@ -129,6 +129,7 @@
     UIHoverGestureRecognizer *stylusHoverRecognizer = [[UIHoverGestureRecognizer alloc] initWithTarget:self action:@selector(sendStylusHoverEvent:)];
     stylusHoverRecognizer.allowedTouchTypes = @[@(UITouchTypePencil)];
     [self addGestureRecognizer:stylusHoverRecognizer];
+#if MLP_HAS_SDK_27_1 // Moonlight+: also builds with the iOS 26 SDK
     if (@available(iOS 27.1, *)) {
         lastHingeStatus = UIHingeStatusUnknown;
         __weak typeof(self) weakSelf = self;
@@ -145,6 +146,7 @@
         }];
         [self addInteraction:hingeInteraction];
     }
+#endif
 
     [self mlpSetupWithAbsoluteMode:settings.absoluteTouchMode];
 #endif

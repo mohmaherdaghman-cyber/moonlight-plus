@@ -18,8 +18,11 @@ permissions:
 
 jobs:
   build:
-    # Same image upstream moonlight-ios uses; the code needs the iOS 27 SDK
-    runs-on: xcode-27
+    # Apple Silicon images (macos-26, xcode-27) are not being assigned to this
+    # account, so build on Intel with the newest Xcode there. The code builds with
+    # the iOS 26 SDK (MLP_HAS_SDK_27_* guards); set RUNNER to xcode-27 to switch back.
+    runs-on: ${{ vars.RUNNER || 'macos-26-intel' }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
@@ -42,8 +45,8 @@ jobs:
       - name: Download dependencies
         run: python3 setup-deps.py
 
-      - name: Download iOS platform
-        run: xcodebuild -downloadPlatform iOS || true
+      - name: Download iOS platform if missing
+        run: xcodebuild -showsdks | grep -q iphoneos || xcodebuild -downloadPlatform iOS
 
       - name: Archive (unsigned)
         run: |

@@ -767,11 +767,13 @@ static const CGFloat MIN_EXIT_SWIPE_DISTANCE = 100;
     return NO;
 }
 
+#if MLP_HAS_SDK_27_1 // Moonlight+: also builds with the iOS 26 SDK
 - (UIVerticalBarBehavior)preferredVerticalBarBehavior API_AVAILABLE(ios(27.1)) {
     // The stream is fullscreen video, so keep the vertical bar on
     // displays like the inner display of iPhone Duo out of the way
     return UIVerticalBarBehaviorDisabled;
 }
+#endif
 
 - (BOOL)prefersPointerLocked {
     // Pointer lock breaks the UIKit mouse APIs, which is a problem because
