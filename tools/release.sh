@@ -22,7 +22,11 @@ PY=python3; python3 -c 1 >/dev/null 2>&1 || PY=python
 TAG="v$VERSION"
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
-REPO="$("$GH" repo view --json nameWithOwner --jq .nameWithOwner)"
+# owner/repo of origin (not "gh repo view": with an "upstream" remote it picks moonlight-ios)
+REPO="$(git remote get-url origin | sed -E 's#\.git$##; s#^.*github\.com[:/]##')"
+case "$REPO" in */*) ;; *) echo "cannot tell the GitHub repo from origin"; exit 1 ;; esac
+[ "$REPO" != "moonlight-stream/moonlight-ios" ] || { echo "origin is upstream; refusing"; exit 1; }
+echo "Releasing to $REPO"
 NOTES="docs/releases/$TAG.md"
 [ -f "$NOTES" ] || { echo "missing $NOTES"; exit 1; }
 [ -f "$IPA" ] || { echo "missing $IPA"; exit 1; }
