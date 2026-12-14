@@ -2,9 +2,10 @@
 # Publish a Moonlight+ release from a local machine (no GitHub token in CI).
 #
 #   tools/release.sh VERSION path/to/Moonlight-plus.ipa [MIN_OS]
+#   (TARGET=<full commit SHA> tags the commit Codemagic built; default: main)
 #
-# 1. Creates GitHub Release vVERSION on the current main commit with the IPA attached
-#    (notes from docs/releases/vVERSION.md).
+# 1. Creates GitHub Release vVERSION with the IPA attached (notes from
+#    docs/releases/vVERSION.md). Get the IPA with: bash tools/codemagic.sh download BUILD_ID
 # 2. Rebuilds the SideStore source from all releases (tools/make_source.py).
 # 3. Publishes source.json + icon.png on the gh-pages branch (served by GitHub Pages at
 #    https://OWNER.github.io/REPO/source.json).
@@ -16,6 +17,8 @@ VERSION="${1:?version, e.g. 0.1.0}"
 IPA="${2:?path to Moonlight-plus.ipa}"
 MIN_OS="${3:-16.0}"
 GH="${GH:-gh}"
+TARGET="${TARGET:-main}"
+PY=python3; python3 -c 1 >/dev/null 2>&1 || PY=python
 TAG="v$VERSION"
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
@@ -28,7 +31,7 @@ if "$GH" release view "$TAG" -R "$REPO" >/dev/null 2>&1; then
   echo "Release $TAG exists; replacing its IPA."
   "$GH" release upload "$TAG" "$IPA" --clobber -R "$REPO"
 else
-  "$GH" release create "$TAG" "$IPA" -R "$REPO" --target main \
+  "$GH" release create "$TAG" "$IPA" -R "$REPO" --target "$TARGET" \
     --title "Moonlight+ $TAG" --notes-file "$NOTES"
 fi
 
@@ -43,7 +46,7 @@ else
   git worktree add -q --orphan -b gh-pages "$WORK/pages"
 fi
 
-python "$ROOT/tools/make_source.py" "$WORK/releases.json" "$REPO" "$WORK/pages/source.json" "$MIN_OS"
+"$PY" "$ROOT/tools/make_source.py" "$WORK/releases.json" "$REPO" "$WORK/pages/source.json" "$MIN_OS"
 cp "$ROOT/sidestore/icon.png" "$WORK/pages/icon.png"
 : > "$WORK/pages/.nojekyll"
 cat > "$WORK/pages/index.html" <<HTML
