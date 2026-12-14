@@ -1,0 +1,42 @@
+{
+  "name": "Moonlight+",
+  "identifier": "com.mohmaherdaghman-cyber.moonlightplus.source",
+  "sourceURL": "https://mohmaherdaghman-cyber.github.io/moonlight-plus/source.json",
+  "iconURL": "https://mohmaherdaghman-cyber.github.io/moonlight-plus/icon.png",
+  "website": "https://github.com/mohmaherdaghman-cyber/moonlight-plus",
+  "tintColor": "#8E3CDC",
+  "apps": [
+    {
+      "name": "Moonlight+",
+      "bundleIdentifier": "com.mohmaherdaghman-cyber.moonlightplus",
+      "developerName": "mohmaherdaghman-cyber",
+      "subtitle": "Touch-first Moonlight for iPad",
+      "localizedDescription": "A fork of Moonlight for iOS/iPadOS focused on full touch control of a Windows PC: soft-keyboard typing in any language, two-finger scrolling, gestures and more. Based on moonlight-ios (GPL-3.0).",
+      "iconURL": "https://mohmaherdaghman-cyber.github.io/moonlight-plus/icon.png",
+      "tintColor": "#8E3CDC",
+      "category": "utilities",
+      "versions": [
+        {
+          "version": "0.1.0",
+          "date": "2026-12-14T18:28:58Z",
+          "localizedDescription": "## Moonlight+ v0.1.0: it installs, you can type, you can scroll\n\nNeeds iOS / iPadOS 17.0 or later. Unsigned IPA: install it with SideStore, which signs it with your own Apple ID. SideStore source: https://mohmaherdaghman-cyber.github.io/moonlight-plus/source.json\n\n**New**\n- Installs next to the original Moonlight (own bundle ID, name, purple \"+\" icon, own pairing with your PC).\n- On-screen keyboard that really works: Arabic, English and emoji are sent as real characters, whatever language Windows is set to. Autocorrect, predictions, dictation and paste work.\n- Bar above the keyboard: sticky Ctrl / Alt / Shift / Win (tap = once, double-tap = lock), Esc, Tab, arrows, Del, Home/End, PgUp/PgDn, F1-F12, and shortcut buttons (Copy, Paste, Undo, Select all, Alt+Tab, Start, Desktop, Task View, Close, Task Manager, PrtSc, Language). Long-press a shortcut to edit it, \"+\" to add one.\n- Floating buttons on the stream: keyboard, gesture help (?), settings.\n- Two-finger scrolling, up/down and sideways, with momentum, in both touch modes.\n- Touchscreen mode: two-finger tap = right click; the picture slides up so the keyboard doesn't cover where you're typing.\n- Gesture cheat sheet on first use (Arabic + English).\n- Settings: scroll speed, direction, momentum, autocorrect, auto-capitalization, fingers to open the keyboard.\n\n**Known issues**\n- When the picture is zoomed in (pinch), two-finger drag moves the zoomed picture instead of scrolling. Zoom back out to scroll. (Fixed in Milestone 2.)\n- Auto-slide above the keyboard only works in Touchscreen mode and with the docked keyboard.\n",
+          "downloadURL": "https://github.com/mohmaherdaghman-cyber/moonlight-plus/releases/download/v0.1.0/Moonlight-plus.ipa",
+          "size": 3821944,
+          "minOSVersion": "17.0"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSLocalNetworkUsageDescription": "Moonlight+ uses the local network to connect to your PC for streaming."
+        }
+      },
+      "version": "0.1.0",
+      "versionDate": "2026-12-14T18:28:58Z",
+      "versionDescription": "## Moonlight+ v0.1.0: it installs, you can type, you can scroll\n\nNeeds iOS / iPadOS 17.0 or later. Unsigned IPA: install it with SideStore, which signs it with your own Apple ID. SideStore source: https://mohmaherdaghman-cyber.github.io/moonlight-plus/source.json\n\n**New**\n- Installs next to the original Moonlight (own bundle ID, name, purple \"+\" icon, own pairing with your PC).\n- On-screen keyboard that really works: Arabic, English and emoji are sent as real characters, whatever language Windows is set to. Autocorrect, predictions, dictation and paste work.\n- Bar above the keyboard: sticky Ctrl / Alt / Shift / Win (tap = once, double-tap = lock), Esc, Tab, arrows, Del, Home/End, PgUp/PgDn, F1-F12, and shortcut buttons (Copy, Paste, Undo, Select all, Alt+Tab, Start, Desktop, Task View, Close, Task Manager, PrtSc, Language). Long-press a shortcut to edit it, \"+\" to add one.\n- Floating buttons on the stream: keyboard, gesture help (?), settings.\n- Two-finger scrolling, up/down and sideways, with momentum, in both touch modes.\n- Touchscreen mode: two-finger tap = right click; the picture slides up so the keyboard doesn't cover where you're typing.\n- Gesture cheat sheet on first use (Arabic + English).\n- Settings: scroll speed, direction, momentum, autocorrect, auto-capitalization, fingers to open the keyboard.\n\n**Known issues**\n- When the picture is zoomed in (pinch), two-finger drag moves the zoomed picture instead of scrolling. Zoom back out to scroll. (Fixed in Milestone 2.)\n- Auto-slide above the keyboard only works in Touchscreen mode and with the docked keyboard.\n",
+      "downloadURL": "https://github.com/mohmaherdaghman-cyber/moonlight-plus/releases/download/v0.1.0/Moonlight-plus.ipa",
+      "size": 3821944
+    }
+  ],
+  "news": []
+}
